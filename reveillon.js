@@ -1,5 +1,5 @@
 /**
- * Gerador de Orçamento Réveillon - Pousada v2.1
+ * Gerador de Orçamento Réveillon - Pousada v2.1.1
  * Sistema especializado para orçamentos de Réveillon com múltiplos quartos
  */
 
@@ -15,37 +15,37 @@ constructor() {
         { id: 'suite-coletiva', name: 'Leito na suíte coletiva - Separado por sexo', capacity: 1, available: 3 }
     ];
     
-    // Tabela de preços do Réveillon (29/12/2025 a 03/01/2026)
+    // Tabela de preços do Réveillon (29/12/2026 a 03/01/2027)
     this.reveillonPrices = {
-        'suite-casal-standard': { 3: 3588, 4: 4425, 5: 5117 },
-        'suite-casal-master': { 3: 3894, 4: 4803, 5: 5553 },
-        'suite-tripla-master': { 3: 4932, 4: 6083, 5: 7033 },
-        'suite-quadrupla-standard': { 3: 5664, 4: 6986, 5: 8077 },
-        'suite-quadrupla-master': { 3: 5976, 4: 7370, 5: 8522 },
-        'suite-sextupla-master': { 3: 7164, 4: 8836, 5: 10216 },
-        'suite-coletiva': { 3: 1194, 4: 1473, 5: 1703 }
+        'suite-casal-standard': { 3: 3768, 4: 4646, 5: 5371 },
+        'suite-casal-master': { 3: 4089, 4: 5045, 5: 5833 },
+        'suite-tripla-master': { 3: 5179, 4: 6389, 5: 7387 },
+        'suite-quadrupla-standard': { 3: 5948, 4: 7334, 5: 8479 },
+        'suite-quadrupla-master': { 3: 6275, 4: 7741, 5: 8946 },
+        'suite-sextupla-master': { 3: 7523, 4: 9278, 5: 10726 },
+        'suite-coletiva': { 3: 1254, 4: 1546, 5: 1791 }
     };
     
     // Preços antes do Réveillon
     this.preReveillonDailyRates = {
-        'suite-casal-standard': 358,
-        'suite-casal-master': 378,
-        'suite-tripla-master': 420,
-        'suite-quadrupla-standard': 472,
-        'suite-quadrupla-master': 496,
-        'suite-sextupla-master': 714,
-        'suite-coletiva': 119
+        'suite-casal-standard': 419,
+        'suite-casal-master': 441,
+        'suite-tripla-master': 462,
+        'suite-quadrupla-standard': 524,
+        'suite-quadrupla-master': 596,
+        'suite-sextupla-master': 750,
+        'suite-coletiva': 124
     };
     
     // Preços após o Réveillon
     this.postReveillonDailyRates = {
-        'suite-casal-standard': 378,
-        'suite-casal-master': 398,
-        'suite-tripla-master': 449,
-        'suite-quadrupla-standard': 492,
-        'suite-quadrupla-master': 532,
-        'suite-sextupla-master': 714,
-        'suite-coletiva': 119
+        'suite-casal-standard': 419,
+        'suite-casal-master': 441,
+        'suite-tripla-master': 462,
+        'suite-quadrupla-standard': 524,
+        'suite-quadrupla-master': 596,
+        'suite-sextupla-master': 750,
+        'suite-coletiva': 124
     };
     
     this.roomCounter = 1;
@@ -66,8 +66,8 @@ init() {
  * Define as datas padrão para o Réveillon
  */
 setDefaultDates() {
-    document.getElementById('checkin').value = '2025-12-29';
-    document.getElementById('checkout').value = '2026-01-01';
+    document.getElementById('checkin').value = '2026-12-29';
+    document.getElementById('checkout').value = '2027-01-01';
 }
 
 /**
@@ -344,7 +344,7 @@ calculateTotalPrice(roomId, checkinDate, checkoutDate) {
     let hasReveillonPeriod = false;
     
     // Verifica se há a diária do dia 31/12 no período
-    const reveillonDate = new Date('2025-12-31');
+    const reveillonDate = new Date('2026-12-31');
     let hasReveillonNight = false;
     
     let currentDate = new Date(checkinDate);
@@ -373,8 +373,8 @@ calculateTotalPrice(roomId, checkinDate, checkoutDate) {
             originalDailyRate = reveillonPrices[3] / 3;
             
             const extraNights = totalNights - 5;
-            const reveillonStart = new Date('2025-12-29');
-            const reveillonEnd = new Date('2026-01-04');
+            const reveillonStart = new Date('2026-12-29');
+            const reveillonEnd = new Date('2027-01-04');
             
             // Contar diárias extras antes e depois do réveillon
             currentDate = new Date(checkinDate);
@@ -409,12 +409,12 @@ calculateTotalPrice(roomId, checkinDate, checkoutDate) {
         }
     } else {
         // Sem diária do 31/12 - usar valores normais
-        const reveillonStart = new Date('2025-12-29');
+        const reveillonStart = new Date('2026-12-29');
         
         if (checkoutDate <= reveillonStart) {
             // Período totalmente antes do réveillon
             totalPrice = this.preReveillonDailyRates[roomId] * totalNights;
-        } else if (checkinDate >= new Date('2026-01-04')) {
+        } else if (checkinDate >= new Date('2027-01-04')) {
             // Período totalmente após o réveillon
             totalPrice = this.postReveillonDailyRates[roomId] * totalNights;
         } else {
