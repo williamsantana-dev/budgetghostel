@@ -10,6 +10,9 @@
 // Mínimo de diárias para reservar
 const MIN_DIARIAS = 2;
 
+// Capacidade fixa da suíte coletiva (leitos)
+const LEITOS_COLETIVA = 6;
+
 // Diárias normais: antes e depois do Réveillon (R$)
 // Pacotes do Réveillon: valor total por número de diárias (R$)
 // ATENÇÃO: os pacotes de 2 diárias são provisórios (proporcionais ao de 3). CONFIRA!
@@ -579,6 +582,11 @@ async generateBudget() {
         return;
     }
 
+    if (data.rooms.some(room => room.type === 'suite-coletiva' && room.people > LEITOS_COLETIVA)) {
+        await this.showCustomModal(`A suíte coletiva tem no máximo ${LEITOS_COLETIVA} leitos.`);
+        return;
+    }
+
     if (data.adjustment <= -100) {
         await this.showCustomModal('O desconto precisa ser menor que 100%.');
         return;
@@ -650,7 +658,8 @@ getFormData() {
         }
         
         grandTotal += roomTotal;
-        totalPeople += adults;
+        const people = roomType === 'suite-coletiva' ? quantity * adults : adults;
+        totalPeople += people;
         totalChildren += children;
         
         rooms.push({
@@ -658,6 +667,7 @@ getFormData() {
             name: roomName,
             quantity: quantity,
             adults: adults,
+            people: people,
             children: children,
             price: roomPrice,
             total: roomTotal,
@@ -709,10 +719,13 @@ buildMarkdown(data) {
     
     data.rooms.forEach(room => {
         // Mostrar "1x" sempre que há múltiplos blocos
-        const quantityText = (hasMultipleBlocks || room.quantity > 1) ? `${room.quantity}x ` : '';
+        const isShared = room.type === 'suite-coletiva';
+        const quantityText = !isShared && (hasMultipleBlocks || room.quantity > 1) ? `${room.quantity}x ` : '';
+        const peopleLabel = n => `${String(n).padStart(2, '0')} ${n === 1 ? 'pessoa' : 'pessoas'}`;
+        const perPerson = isShared ? ' por pessoa' : '';
         markdown += `🏡 *${quantityText}${room.name}*\n`;
         
-        let capacityText = `${String(room.adults).padStart(2, '0')} pessoas`;
+        let capacityText = isShared ? `até ${peopleLabel(LEITOS_COLETIVA)}` : peopleLabel(room.adults);
         if (room.children > 0) {
             const childText = room.children === 1 ? 'criança cortesia' : 'crianças cortesia';
             capacityText += ` e ${String(room.children).padStart(2, '0')} ${childText}`;
@@ -735,10 +748,10 @@ buildMarkdown(data) {
         if (room.price.isSpecialPeriod && room.price.originalDailyRate) {
             const fullDailyRate = this.formatCurrency(room.price.originalDailyRate);
             const discountDailyRate = this.formatCurrency(room.price.dailyRate);
-            markdown += `💰 *Diária:* R$ ${fullDailyRate} por R$ ${discountDailyRate}\n`;
+            markdown += `💰 *Diária:* R$ ${fullDailyRate} por R$ ${discountDailyRate}${perPerson}\n`;
         } else {
             const dailyRate = this.formatCurrency(room.price.dailyRate);
-            markdown += `💰 *Diária:* R$ ${dailyRate}\n`;
+            markdown += `💰 *Diária:* R$ ${dailyRate}${perPerson}\n`;
         }
         
         // Taxa de colchão extra (se houver)
@@ -753,7 +766,7 @@ buildMarkdown(data) {
         
         // Total do quarto
         const nightTotalText = data.nights === 1 ? 'noite' : 'noites';
-        let roomPeopleText = `${String(room.adults).padStart(2, '0')} pessoas`;
+        let roomPeopleText = peopleLabel(room.people);
         if (room.children > 0) {
             const childText = room.children === 1 ? 'criança' : 'crianças';
             roomPeopleText += ` e ${String(room.children).padStart(2, '0')} ${childText}`;
@@ -763,14 +776,20 @@ buildMarkdown(data) {
             roomPeopleText += ` e ${room.petQuantity} ${petText}`;
         }
         
-        markdown += `💵 Total pacote (${String(data.nights).padStart(2, '0')} ${nightTotalText}): R$ ${this.formatCurrency(room.total)} para ${roomPeopleText}.\n\n`;
+        let totalText = `R$ ${this.formatCurrency(room.total)} para ${roomPeopleText}`;
+        if (isShared && room.people > 1) {
+            totalText = `R$ ${this.formatCurrency(room.price.total)} para ${peopleLabel(1)}, total de ${totalText}`;
+        }
+        markdown += `💵 Total pacote (${String(data.nights).padStart(2, '0')} ${nightTotalText}): ${totalText}.\n\n`;
     });
     
     // Total geral (só se houver múltiplos quartos)
     if (hasMultipleBlocks) {
         const totalRooms = data.rooms.reduce((sum, room) => sum + room.quantity, 0);
         const roomText = totalRooms === 1 ? 'quarto' : 'quartos';
-        markdown += `Valor total dos ${totalRooms} ${roomText} *R$ ${this.formatCurrency(data.grandTotal)}*.\n\n`;
+        const hasShared = data.rooms.some(room => room.type === 'suite-coletiva');
+        const totalLabel = hasShared ? 'Valor total da reserva' : `Valor total dos ${totalRooms} ${roomText}`;
+        markdown += `${totalLabel} *R$ ${this.formatCurrency(data.grandTotal)}*.\n\n`;
     }
     
     // Informações da pousada
