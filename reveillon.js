@@ -3,6 +3,29 @@
  * Sistema especializado para orçamentos de Réveillon com múltiplos quartos
  */
 
+/* =====================================================================
+ * CONFIGURAÇÕES - altere aqui
+ * ===================================================================== */
+
+// Mínimo de diárias para reservar
+const MIN_DIARIAS = 2;
+
+// Diárias normais: antes e depois do Réveillon (R$)
+// Pacotes do Réveillon: valor total por número de diárias (R$)
+// ATENÇÃO: os pacotes de 2 diárias são provisórios (proporcionais ao de 3). CONFIRA!
+const QUARTOS = [
+    { id: 'suite-casal-standard',     antes: 419, depois: 419, pacotes: { 2: 2512, 3: 3768, 4: 4646, 5: 5371 } },
+    { id: 'suite-casal-master',       antes: 441, depois: 441, pacotes: { 2: 2726, 3: 4089, 4: 5045, 5: 5833 } },
+    { id: 'suite-tripla-master',      antes: 462, depois: 462, pacotes: { 2: 3453, 3: 5179, 4: 6389, 5: 7387 } },
+    { id: 'suite-quadrupla-standard', antes: 524, depois: 524, pacotes: { 2: 3965, 3: 5948, 4: 7334, 5: 8479 } },
+    { id: 'suite-quadrupla-master',   antes: 596, depois: 596, pacotes: { 2: 4183, 3: 6275, 4: 7741, 5: 8946 } },
+    { id: 'suite-sextupla-master',    antes: 750, depois: 750, pacotes: { 2: 5015, 3: 7523, 4: 9278, 5: 10726 } },
+    { id: 'suite-coletiva',           antes: 124, depois: 124, pacotes: { 2: 836,  3: 1254, 4: 1546, 5: 1791 } }
+];
+
+// Monta uma tabela { id do quarto: valor } a partir de QUARTOS
+const tabela = campo => Object.fromEntries(QUARTOS.map(q => [q.id, q[campo]]));
+
 class ReveillonBudgetGenerator {
 constructor() {
     this.rooms = [
@@ -15,38 +38,10 @@ constructor() {
         { id: 'suite-coletiva', name: 'Leito na suíte coletiva - Separado por sexo', capacity: 1, available: 3 }
     ];
     
-    // Tabela de preços do Réveillon (29/12/2026 a 03/01/2027)
-    this.reveillonPrices = {
-        'suite-casal-standard': { 3: 3768, 4: 4646, 5: 5371 },
-        'suite-casal-master': { 3: 4089, 4: 5045, 5: 5833 },
-        'suite-tripla-master': { 3: 5179, 4: 6389, 5: 7387 },
-        'suite-quadrupla-standard': { 3: 5948, 4: 7334, 5: 8479 },
-        'suite-quadrupla-master': { 3: 6275, 4: 7741, 5: 8946 },
-        'suite-sextupla-master': { 3: 7523, 4: 9278, 5: 10726 },
-        'suite-coletiva': { 3: 1254, 4: 1546, 5: 1791 }
-    };
-    
-    // Preços antes do Réveillon
-    this.preReveillonDailyRates = {
-        'suite-casal-standard': 419,
-        'suite-casal-master': 441,
-        'suite-tripla-master': 462,
-        'suite-quadrupla-standard': 524,
-        'suite-quadrupla-master': 596,
-        'suite-sextupla-master': 750,
-        'suite-coletiva': 124
-    };
-    
-    // Preços após o Réveillon
-    this.postReveillonDailyRates = {
-        'suite-casal-standard': 419,
-        'suite-casal-master': 441,
-        'suite-tripla-master': 462,
-        'suite-quadrupla-standard': 524,
-        'suite-quadrupla-master': 596,
-        'suite-sextupla-master': 750,
-        'suite-coletiva': 124
-    };
+    // Valores definidos em QUARTOS, no topo do arquivo
+    this.reveillonPrices = tabela('pacotes');
+    this.preReveillonDailyRates = tabela('antes');
+    this.postReveillonDailyRates = tabela('depois');
     
     this.roomCounter = 1;
     this.init();
@@ -66,6 +61,12 @@ init() {
  * Define as datas padrão para o Réveillon
  */
 setDefaultDates() {
+    const checkin = document.getElementById('checkin');
+    const checkout = document.getElementById('checkout');
+    checkin.removeAttribute('max');
+    checkout.removeAttribute('max');
+    checkin.removeAttribute('min');
+    checkout.removeAttribute('min');
     document.getElementById('checkin').value = '2026-12-29';
     document.getElementById('checkout').value = '2027-01-01';
 }
@@ -245,7 +246,7 @@ handleCheckinChange() {
     
     if (checkinDate) {
         const minCheckout = new Date(checkinDate);
-        minCheckout.setDate(minCheckout.getDate() + 3);
+        minCheckout.setDate(minCheckout.getDate() + MIN_DIARIAS);
         
         const currentCheckout = new Date(checkoutInput.value);
         if (!currentCheckout || currentCheckout < minCheckout) {
@@ -265,10 +266,10 @@ handleCheckoutChange() {
     
     if (checkinDate && checkoutDate) {
         const nights = this.calculateNights();
-        if (nights < 3) {
-            this.showCustomModal('O período mínimo para o Réveillon é de 3 diárias.');
+        if (nights < MIN_DIARIAS) {
+            this.showCustomModal(`O período mínimo para o Réveillon é de ${MIN_DIARIAS} diárias.`);
             const minCheckout = new Date(checkinDate);
-            minCheckout.setDate(minCheckout.getDate() + 3);
+            minCheckout.setDate(minCheckout.getDate() + MIN_DIARIAS);
             document.getElementById('checkout').valueAsDate = minCheckout;
         }
     }
@@ -566,12 +567,22 @@ async generateBudget() {
     }
     
     const nights = this.calculateNights();
-    if (nights < 3) {
-        await this.showCustomModal('O período mínimo para o Réveillon é de 3 diárias.');
+    if (nights < MIN_DIARIAS) {
+        await this.showCustomModal(`O período mínimo para o Réveillon é de ${MIN_DIARIAS} diárias.`);
         return;
     }
     
     const data = this.getFormData();
+
+    if (data.rooms.some(room => !(room.price.total > 0))) {
+        await this.showCustomModal('Não há preço cadastrado para esse período. Confira a lista QUARTOS no código.');
+        return;
+    }
+
+    if (data.adjustment <= -100) {
+        await this.showCustomModal('O desconto precisa ser menor que 100%.');
+        return;
+    }
     const markdown = this.buildMarkdown(data);
     
     document.getElementById('markdownOutput').textContent = markdown;
@@ -592,6 +603,8 @@ getFormData() {
     let grandTotal = 0;
     let totalPeople = 0;
     let totalChildren = 0;
+    const adjustment = parseFloat(document.getElementById('priceAdjustment').value) || 0;
+    const factor = 1 + adjustment / 100;
     
     roomItems.forEach(item => {
         const roomType = item.querySelector('.room-type').value;
@@ -612,6 +625,14 @@ getFormData() {
         const roomName = this.rooms.find(r => r.id === roomType)?.name || '';
         const roomPrice = this.calculateTotalPrice(roomType, checkinDate, checkoutDate);
         
+        // Ajuste manual: vale para a hospedagem (não altera colchão extra nem pet)
+        const round = value => Math.round(value * 100) / 100;
+        roomPrice.total = round(roomPrice.total * factor);
+        roomPrice.dailyRate = roomPrice.total / nights;
+        if (roomPrice.originalDailyRate) {
+            roomPrice.originalDailyRate *= factor;
+        }
+
         // Calcular total do quarto incluindo extras
         let roomTotal = roomPrice.total * quantity;
         
@@ -657,6 +678,7 @@ getFormData() {
         totalPeople: totalPeople,
         totalChildren: totalChildren,
         grandTotal: grandTotal,
+        adjustment: adjustment,
         additionalInfo: document.getElementById('additionalInfo').value || ''
     };
 }
@@ -677,7 +699,7 @@ buildMarkdown(data) {
     // Verificar se tem período especial
     const hasSpecialPeriod = data.rooms.some(room => room.price.isSpecialPeriod);
     if (hasSpecialPeriod) {
-        markdown += '_Durante o período do réveillon, estamos reservando a partir de 03 diárias._\n\n';
+        markdown += `_Durante o período do réveillon, estamos reservando a partir de ${String(MIN_DIARIAS).padStart(2, '0')} diárias._\n\n`;
     } else {
         markdown += '\n';
     }
